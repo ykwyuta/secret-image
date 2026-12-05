@@ -1,0 +1,27 @@
+[package]
+name = "secretimg-web"
+description = "Secret Image - WebAssembly (スマートフォン向け) フロントエンド"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+secretimg-core = { path = "../secretimg-core" }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+
+[dependencies.web-sys]
+version = "0.3"
+features = [
+  "Window", "Document", "Element", "HtmlElement", "Node", "NodeList", "DomTokenList",
+  "HtmlInputElement", "HtmlSelectElement", "HtmlButtonElement", "HtmlCanvasElement", "HtmlTextAreaElement",
+  "HtmlImageElement", "HtmlAnchorElement",
+  "CanvasRenderingContext2d", "ImageData", "Crypto",
+  "Navigator", "File", "FileList", "Blob", "BlobPropertyBag", "FilePropertyBag", "Url",
+  "Event", "EventTarget", "Location", "Performance", "CssStyleDeclaration",
+]
