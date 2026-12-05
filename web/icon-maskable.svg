@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 風景写真 (画像) の中に、鍵穴 (秘密の文書) が隠れている -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4c1d95"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="64" y="96" width="384" height="320" rx="36"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="#140f24"/>
+  <g transform="translate(51.2 51.2) scale(.8)">
+  <g clip-path="url(#frame)">
+    <rect x="64" y="96" width="384" height="320" fill="url(#sky)"/>
+    <circle cx="364" cy="176" r="38" fill="#fde68a"/>
+    <path d="M64 360 L176 236 L262 324 L318 270 L448 380 L448 416 L64 416 Z" fill="#c4b5fd"/>
+    <path d="M64 416 L64 384 L170 300 L260 368 L330 318 L448 404 L448 416 Z" fill="#a78bfa"/>
+  </g>
+  <rect x="64" y="96" width="384" height="320" rx="36" fill="none" stroke="#ede9fe" stroke-width="16"/>
+  <!-- 鍵穴 -->
+  <g transform="translate(0 6)">
+    <circle cx="210" cy="226" r="46" fill="#140f24"/>
+    <path d="M190 246 L230 246 L246 322 L174 322 Z" fill="#140f24"/>
+    <circle cx="210" cy="226" r="18" fill="#fde68a"/>
+    <path d="M203 236 L217 236 L224 296 L196 296 Z" fill="#fde68a"/>
+  </g>
+  </g>
+</svg>

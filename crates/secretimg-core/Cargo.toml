@@ -1,0 +1,12 @@
+[package]
+name = "secretimg-core"
+description = "Secret Image のコア (PIN による鍵導出・暗号化・画像への秘密の文書の埋め込み / 読み取り・PNG 入出力)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "webp"] }
+miniz_oxide = "0.9.1"

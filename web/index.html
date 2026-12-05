@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#140f24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="任意の画像に、4 桁の PIN でしか読み取れない秘密の文書を埋め込みます。">
+  <meta name="referrer" content="no-referrer">
+  <title>Secret Image</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+  <meta name="apple-mobile-web-app-title" content="秘密の画像">
+  <link rel="stylesheet" href="style.css?v=__BUILD_ID__">
+</head>
+<body>
+  <noscript>このアプリには JavaScript / WebAssembly が必要です。</noscript>
+
+  <header class="topbar">
+    <h1>Secret Image</h1>
+    <span class="badge">端末内で処理</span>
+  </header>
+
+  <main>
+    <!-- ホーム -->
+    <section id="view-home" class="view">
+      <p class="lead">画像の中に秘密の文書を隠します。<br>読み取れるのは、<b>4 桁の PIN</b> とこのアプリを持つ人だけです。</p>
+
+      <div class="home-buttons">
+        <button class="big-btn primary" data-go="embed">
+          <span class="icon">🔒</span>
+          <span><b>文書を埋め込む</b><small>画像 + 文書 + PIN → PNG 画像</small></span>
+        </button>
+        <button class="big-btn" data-go="extract">
+          <span class="icon">🔓</span>
+          <span><b>文書を読み取る</b><small>PNG 画像 + PIN → 文書</small></span>
+        </button>
+      </div>
+
+      <details class="howto">
+        <summary>使い方・注意</summary>
+        <ol>
+          <li>「文書を埋め込む」で好きな画像 (写真など) を選び、隠したいテキストを入力するかファイル (PDF・Word など) を選びます。</li>
+          <li>数字 4 桁の PIN を決めて「埋め込む」。見た目がほとんど変わらない <b>PNG 画像</b>ができます。</li>
+          <li>PNG 画像を相手に送り、PIN は別の手段 (口頭・電話など) で伝えます。</li>
+          <li>受け取った人はこのアプリの「文書を読み取る」で画像を選び、PIN を入力します。</li>
+        </ol>
+        <p class="note"><b>PNG のまま</b>受け渡してください。SNS・チャットアプリで「画像」として送ると縮小・JPEG に変換され、読み取れなくなります (ファイルとして送る・メールに添付する・クラウドストレージで共有するなど)。</p>
+        <p class="note">文書は PIN から作った鍵 (Argon2id) で暗号化 (ChaCha20-Poly1305) され、画素の中に散らばって記録されます。PIN が違うと、どこに記録されているかも分かりません。ただし PIN は 4 桁 (1 万通り) なので、画像を入手した人が専用の手順で総当たりすれば時間をかけて解読できます。重要な情報は画像の受け渡し先にも注意してください。</p>
+        <p class="note">画像・文書は端末の外に送信されません。一度読み込めば機内モードでも動作します。</p>
+      </details>
+      <p class="note license">GPL-3.0-or-later · <a href="https://github.com/ykwyuta/secret-image" target="_blank" rel="noopener">ソースコード</a></p>
+    </section>
+
+    <!-- 埋め込み -->
+    <section id="view-embed" class="view" hidden>
+      <h2 class="step"><span>1</span>画像を選ぶ</h2>
+      <label class="big-btn file-btn wide">
+        <input type="file" id="cover-input" accept="image/*">
+        <span class="icon">🖼️</span>
+        <span><b id="cover-label">画像を選ぶ / 撮影する</b><small>JPEG・PNG・HEIC など</small></span>
+      </label>
+      <div id="cover-box" class="preview-box" hidden>
+        <img id="cover-preview" alt="選んだ画像">
+        <p class="note center" id="cover-info"></p>
+      </div>
+      <div class="card options">
+        <label>出力する画像の大きさ
+          <select id="opt-size">
+            <option value="4000" selected>元の大きさ (長辺 4000px まで)</option>
+            <option value="2400">長辺 2400px</option>
+            <option value="1600">長辺 1600px (ファイルが小さい)</option>
+            <option value="1000">長辺 1000px</option>
+          </select>
+        </label>
+      </div>
+
+      <h2 class="step"><span>2</span>秘密の文書</h2>
+      <div class="seg" role="tablist">
+        <button id="kind-text" class="seg-btn on" role="tab">📝 テキスト</button>
+        <button id="kind-file" class="seg-btn" role="tab">📎 ファイル</button>
+      </div>
+      <div id="panel-text">
+        <textarea id="secret-text" rows="7" placeholder="ここに秘密の文書を入力" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div id="panel-file" hidden>
+        <label class="big-btn file-btn wide">
+          <input type="file" id="secret-file-input">
+          <span class="icon">📄</span>
+          <span><b id="secret-file-label">ファイルを選ぶ</b><small id="secret-file-info">PDF・Word・Excel・画像など何でも</small></span>
+        </label>
+      </div>
+      <div id="cap-box" class="meter-box">
+        <div class="meter"><div id="cap-bar"></div></div>
+        <p class="note" id="cap-info">画像を選ぶと、入る量を表示します</p>
+      </div>
+
+      <h2 class="step"><span>3</span>PIN (数字 4 桁)</h2>
+      <div class="card options">
+        <div class="pin-row">
+          <label>PIN<input type="password" id="pin1" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label>
+          <label>確認<input type="password" id="pin2" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="pin-show"> PIN を表示する</label>
+      </div>
+
+      <button id="embed-btn" class="big-btn primary wide" disabled>🔒 埋め込む</button>
+      <button class="back-btn" data-go="home">← ホームへ</button>
+    </section>
+
+    <!-- 埋め込み完了 -->
+    <section id="view-done" class="view" hidden>
+      <div class="result-img-wrap"><img id="done-img" alt="埋め込み済みの画像"></div>
+      <p class="note center" id="done-info"></p>
+      <div class="warn-box">
+        ⚠️ <b>PNG のまま</b>送ってください。SNS やチャットで「写真」として送ると圧縮され、読み取れなくなります。<br>
+        PIN は画像とは<b>別の手段</b>で伝えてください。
+      </div>
+      <div class="stack">
+        <button id="done-save" class="big-btn primary wide">💾 PNG を保存</button>
+        <button id="done-share" class="big-btn wide" hidden>📤 共有 (ファイルとして送る)</button>
+        <button id="done-check" class="big-btn wide">🔍 読み取れるか確かめる</button>
+        <button id="done-again" class="big-btn wide">🔒 別の文書を埋め込む</button>
+      </div>
+      <button class="back-btn" data-go="home">← ホームへ</button>
+    </section>
+
+    <!-- 読み取り -->
+    <section id="view-extract" class="view" hidden>
+      <h2 class="step"><span>1</span>画像を選ぶ</h2>
+      <label class="big-btn file-btn wide">
+        <input type="file" id="stego-input" accept="image/png,image/webp,image/*,.png">
+        <span class="icon">🖼️</span>
+        <span><b id="stego-label">文書が埋め込まれた画像を選ぶ</b><small>受け取った PNG 画像</small></span>
+      </label>
+      <div id="stego-box" class="preview-box" hidden>
+        <img id="stego-preview" alt="選んだ画像">
+        <p class="note center" id="stego-info"></p>
+      </div>
+
+      <h2 class="step"><span>2</span>PIN (数字 4 桁)</h2>
+      <div class="card options">
+        <div class="pin-row single">
+          <input type="password" id="pin-x" class="pin big" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="PIN">
+        </div>
+      </div>
+      <button id="extract-btn" class="big-btn primary wide" disabled>🔓 読み取る</button>
+      <button class="back-btn" data-go="home">← ホームへ</button>
+    </section>
+
+    <!-- 読み取った文書 -->
+    <section id="view-secret" class="view" hidden>
+      <div class="secret-head">🔓 <b id="secret-title">秘密の文書</b></div>
+      <div id="out-text-panel" hidden>
+        <textarea id="out-text" rows="12" readonly></textarea>
+        <div class="stack">
+          <button id="out-copy" class="big-btn primary wide">📋 コピー</button>
+          <button id="out-save-text" class="big-btn wide">💾 テキストファイルで保存</button>
+        </div>
+      </div>
+      <div id="out-file-panel" hidden>
+        <div class="card file-card">
+          <span class="icon">📄</span>
+          <div><b id="out-file-name"></b><small id="out-file-info" class="note"></small></div>
+        </div>
+        <div id="out-img-wrap" class="result-img-wrap" hidden><img id="out-img" alt="読み取った画像"></div>
+        <div class="stack">
+          <button id="out-save" class="big-btn primary wide">💾 保存</button>
+          <button id="out-share" class="big-btn wide" hidden>📤 共有 / 開く</button>
+        </div>
+      </div>
+      <p class="note center">この画面を閉じると、読み取った文書は端末のメモリから消去されます。</p>
+      <button id="secret-close" class="big-btn wide">✕ 閉じる</button>
+    </section>
+  </main>
+
+  <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busy-text">処理中…</span></div>
+  <div id="toast" class="toast" hidden></div>
+  <canvas id="work-canvas" hidden></canvas>
+
+  <script type="module" src="main.js?v=__BUILD_ID__"></script>
+</body>
+</html>
